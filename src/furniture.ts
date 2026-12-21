@@ -6,6 +6,9 @@ import { parts, type Shape } from './models'
 
 const ground = new T.PlaneGeometry().rotateX(-Math.PI / 2)
 const forms: Record<Shape, T.BufferGeometry> = {
+  ear: new T.ConeGeometry(0.5, 1, 6),
+  rim: new T.TorusGeometry(0.47, 0.03, 8, 36),
+  tyre: new T.TorusGeometry(0.425, 0.075, 10, 36),
   box: new T.BoxGeometry(),
   soft: new RoundedBoxGeometry(1, 1, 1, 2, 0.128),
   ball: new T.SphereGeometry(0.5, 12, 9),
@@ -100,15 +103,17 @@ export function furniture(p: Plot, preview?: Item, previewY?: number) {
 
 // Draw catalogue previews using the same scaled models as the editor.
 const icons = new Map<string, string>()
-export function icon(renderer: T.WebGLRenderer, model: string) {
-  if (icons.has(model)) return icons.get(model)!
-  const [w, d, h] = catalog[model].size
+export function icon(renderer: T.WebGLRenderer, model: string, rotation: number) {
+  const key = model + ':' + rotation
+  if (icons.has(key)) return icons.get(key)!
+  const [w, d] = footprint(model, rotation)
+  const h = catalog[model].size[2]
   const scene = new T.Scene()
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 60)
   const sun = new T.DirectionalLight(0xfff9e8, 2.4)
   sun.position.set(3, 8, 5)
   scene.add(new T.HemisphereLight(0xffffff, 0xffecdb, 2.28), sun)
-  const item = { id: 1, model, x: 0, z: 0, rotation: 0 }
+  const item = { id: 1, model, x: 0, z: 0, rotation }
   const { meshes } = furniture({ items: [item] } as Plot, item, 0)
   for (const m of meshes) {
     m.material = solid
@@ -152,8 +157,8 @@ export function icon(renderer: T.WebGLRenderer, model: string) {
   const image = ctx.createImageData(192, 130)
   for (let i = 0; i < 130; i++) image.data.set(data.subarray((129 - i) * 768, (130 - i) * 768), i * 768)
   ctx.putImageData(image, 0, 0)
-  icons.set(model, canvas.toDataURL())
+  icons.set(key, canvas.toDataURL())
   target.dispose()
   meshes.forEach((m) => m.dispose())
-  return icons.get(model)!
+  return icons.get(key)!
 }

@@ -342,14 +342,14 @@ function Height({ brush, change }: { brush: Brush; change: (values: Partial<Brus
     </div>
   )
 }
-function Thumb({ id, studio }: { id: string; studio: Studio }) {
+function Thumb({ id, studio, rotation }: { id: string; studio: Studio; rotation: number }) {
   const [src, setSrc] = useState('')
   useEffect(() => {
     const handle = requestAnimationFrame(() => {
-      setSrc(studio.thumbnail(id))
+      setSrc(studio.thumbnail(id, rotation))
     })
     return () => cancelAnimationFrame(handle)
-  }, [studio, id])
+  }, [studio, id, rotation])
   return src ? <img alt="" src={src} /> : null
 }
 function Cube({ name }: { name: Preset }) {
@@ -745,7 +745,8 @@ function App() {
                   .filter(([, spec]) => filter === 'All objects' || filter === spec.group)
                   .map(([id, spec]) => {
                     const active = id === b.model && b.action === 'paint'
-                    const [w, d] = spec.size
+                    const rotation = active ? b.rotation : 0
+                    const [w, d] = rotation % 2 ? [spec.size[1], spec.size[0]] : spec.size
                     return (
                       <button
                         className={'card' + (active ? ' chosen' : '')}
@@ -758,7 +759,7 @@ function App() {
                         }}
                       >
                         <span className="preview">
-                          {studio.current && <Thumb studio={studio.current} id={id} />}
+                          {studio.current && <Thumb studio={studio.current} id={id} rotation={rotation} />}
                           {active && <Checkmark />}
                         </span>
                         {spec.name}

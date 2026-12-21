@@ -1,7 +1,7 @@
 import { catalog } from './design.ts'
 import { random } from './surfaces.ts'
 
-export type Shape = 'box' | 'soft' | 'ball' | 'leaf' | 'pot' | 'disc' | 'shade' | 'shadow'
+export type Shape = 'ear' | 'rim' | 'tyre' | 'box' | 'soft' | 'ball' | 'leaf' | 'pot' | 'disc' | 'shade' | 'shadow'
 export type Part = {
   shape: Shape
   color: string
@@ -91,7 +91,224 @@ export function parts(model: string) {
   function kitchenPull(x: number, y: number, z: number, w = 0.22) {
     box(coal, x, y, z, w, 0.027, 0.035)
   }
+
+  const metal = '#a4b3be',
+    red = '#de4831',
+    blue = '#2785b6',
+    teal = '#199f96'
+  const tube = (c: string, x: number, y: number, u: number, v: number, t: number, z = 0) =>
+    disc(c, (x + u) / 2, (y + v) / 2, z, t, Math.hypot(u - x, v - y), t, 0, 0, Math.atan2(x - u, v - y))
   switch (model) {
+    case 'ac':
+      soft('#e8e9ed', 0, 2.18, 0, 1, 0.34, 0.29)
+      soft(white, 0, 2.23, 0.085, 0.98, 0.21, 0.13)
+      box(coal, 0, 2.085, 0.146, 0.88, 0.068, 0.012)
+      for (const y of [2.07, 2.097]) box(metal, 0, y, 0.154, 0.86, 0.008, 0.032, -0.28)
+      box(teal, 0.35, 2.16, 0.154, 0.075, 0.017, 0.009)
+      break
+    case 'aquarium':
+      for (const y of [0.035, 0.545]) soft(coal, 0, y, 0, 1, 0.07, 0.4)
+      box('#4aafbc', 0, 0.29, -0.045, 0.97, 0.46, 0.285)
+      box('#a2e8ea', 0, 0.495, 0, 0.965, 0.018, 0.38)
+      box('#dcba85', 0, 0.095, 0, 0.97, 0.06, 0.39)
+      for (const i of pair) {
+        for (let j = -2; j <= 2; j++)
+          ball(
+            j % 2 ? green : '#42744e',
+            i * 0.36 + j * 0.033,
+            0.215,
+            0.144,
+            0.046,
+            0.26 - Math.abs(j) * 0.044,
+            0.043,
+            0,
+            0,
+            -j * 0.19,
+          )
+        box(coal, i * 0.48, 0.29, 0.18, 0.022, 0.46, 0.02)
+        ball('#ff912b', i * 0.14, 0.31 + i * 0.073, 0.14, 0.17, 0.092, 0.063)
+        leaf('#ffba41', i * 0.237, 0.31 + i * 0.073, 0.14, 0.078, 0.092, 0.026)
+        ball(coal, i * 0.096, 0.32 + i * 0.073, 0.166, 0.018, 0.018, 0.018)
+      }
+      for (let j = 0; j < 5; j++)
+        ball('#a2eff4', -0.29 + 0.018 * (j % 2), 0.24 + j * 0.056, 0.165, 0.023, 0.023, 0.023)
+      break
+    case 'pump':
+      soft(coal, 0, 0.034, 0, 0.6, 0.068, 0.37)
+      disc(blue, -0.09, 0.22, 0, 0.297, 0.39, 0.297, 0, 0, 1.571)
+      for (let j = 0; j < 7; j++) disc('#236f92', -0.22 + j * 0.043, 0.22, 0, 0.32, 0.013, 0.32, 0, 0, 1.571)
+      disc(teal, 0.155, 0.22, 0, 0.35, 0.17, 0.35, 0, 0, 1.571)
+      soft(coal, -0.12, 0.394, 0, 0.195, 0.105, 0.176)
+      disc(brass, 0.16, 0.416, 0, 0.1, 0.166, 0.1)
+      disc(brass, 0.25, 0.22, 0, 0.122, 0.1, 0.122, 0, 0, 1.571)
+      disc(coal, 0.3, 0.22, 0, 0.077, 0.009, 0.077, 0, 0, 1.571)
+      break
+    case 'robot':
+      disc(coal, 0, 0.046, 0, 0.38, 0.078, 0.38)
+      disc(white, 0, 0.085, 0, 0.37, 0.023, 0.37)
+      disc(red, 0, 0.1, -0.074, 0.109, 0.02, 0.109)
+      disc(white, 0, 0.11, -0.074, 0.102, 0.01, 0.102)
+      soft(coal, 0, 0.097, 0.072, 0.083, 0.009, 0.03)
+      for (const i of pair) box(teal, i * 0.14, 0.009, 0.134, 0.11, 0.01, 0.015, 0, -i * 0.74)
+      break
+    case 'dispenser':
+      soft('#e1e6eb', 0, 0.49, 0, 0.392, 0.98, 0.389)
+      soft(coal, 0, 0.692, 0.19, 0.31, 0.32, 0.021)
+      box(metal, 0, 0.536, 0.194, 0.32, 0.023, 0.077)
+      for (const i of pair) soft(i > 0 ? blue : red, 0.077 * i, 0.777, 0.207, 0.055, 0.088, 0.062)
+      disc(blue, 0, 1, 0, 0.155, 0.118, 0.155)
+      soft('#69bdea', 0, 1.187, 0, 0.31, 0.346, 0.31)
+      for (const y of [1.094, 1.277]) disc('#409ad2', 0, y, 0, 0.326, 0.03, 0.326)
+      break
+    case 'curtains':
+      tube(brass, -1.17, 2.36, 1.17, 2.36, 0.048)
+      for (const i of pair) {
+        ball(brass, i * 1.154, 2.36, 0, 0.094, 0.094, 0.094)
+        for (let j = 0; j < 8; j++) {
+          const x = i * (0.45 + j * 0.093)
+          disc(brass, x, 2.34, 0, 0.048, 0.125, 0.048)
+          soft(j % 2 ? '#56807d' : '#80a9a2', x, 1.17, j % 2 ? 0.046 : -0.022, 0.126, 2.27, 0.13)
+          box('#cb9d55', x, 0.14, j % 2 ? 0.113 : 0.045, 0.098, 0.036, 0.01)
+        }
+      }
+      break
+    case 'catSit':
+    case 'catNap':
+    case 'dogStand':
+    case 'dogRest': {
+      const cat = model.startsWith('cat'),
+        sit = model === 'catSit',
+        nap = model === 'catNap',
+        stand = model === 'dogStand'
+      const fur = cat ? (nap ? '#808599' : '#de883b') : stand ? '#cd853c' : '#855039'
+      const y = cat ? (sit ? 0.34 : 0.126) : stand ? 0.55 : 0.295,
+        z = cat ? 0.108 : 0.295,
+        s = cat ? 0.96 : 1.28
+      ball(
+        fur,
+        0,
+        cat ? (sit ? 0.179 : 0.105) : stand ? 0.35 : 0.146,
+        -0.068,
+        cat ? 0.26 : 0.324,
+        cat ? (sit ? 0.339 : 0.21) : 0.288,
+        cat ? 0.325 : 0.61,
+      )
+      ball(fur, 0, y, z, 0.224 * s, 0.21 * s, 0.205 * s)
+      ball(ivory, 0, y - 0.035 * s, z + 0.085 * s, 0.135 * s, 0.092 * s, 0.11 * s)
+      ball(coal, 0, y - 0.015 * s, z + 0.137 * s, 0.045 * s, 0.033 * s, 0.025 * s)
+      for (const i of pair) {
+        ball(coal, i * 0.052 * s, y + 0.019 * s, z + 0.092 * s, 0.027 * s, nap ? 0.006 : 0.031 * s, 0.022 * s)
+        if (cat) form('ear')(fur, i * 0.075, y + 0.087, z - 0.009, 0.107, 0.106, 0.095, 0, 0, -i * 0.24)
+        else ball('#5b3826', i * 0.139, y, z - 0.018, 0.103, 0.231, 0.16, 0, 0, i * 0.18)
+        if (!cat && !stand) ball(fur, i * 0.087, 0.066, 0.222, 0.105, 0.119, 0.377)
+        for (const j of pair) {
+          const foot = j > 0 ? (cat ? 0.16 : stand ? 0.155 : 0.357) : cat ? -0.137 : -0.25
+          if (stand || sit)
+            ball(fur, i * 0.088, stand ? 0.177 : 0.111, foot, 0.089, stand ? 0.35 : 0.211, 0.096)
+          ball(ivory, i * 0.087, 0.039, foot, 0.099, 0.076, stand ? 0.141 : 0.168)
+        }
+      }
+      if (cat) ball(fur, 0.125, 0.062, -0.032, 0.07, 0.082, 0.437, 0, 0.12)
+      else ball(fur, 0, stand ? 0.446 : 0.114, -0.389, 0.081, 0.086, 0.263, stand ? 0.95 : 0.1)
+      break
+    }
+    case 'bicycle':
+    case 'motorcycle':
+    case 'spin': {
+      const moto = model === 'motorcycle',
+        spin = model === 'spin'
+      const c = moto ? red : spin ? coal : teal
+      const l = moto ? 0.695 : spin ? 0.34 : 0.545
+      const r = moto ? 0.338 : spin ? 0.24 : 0.335
+      for (const i of pair) {
+        const x = l * i
+        if (spin) {
+          disc(coal, x, 0.046, 0, 0.074, 0.58, 0.074, 1.571)
+          if (i === 1) {
+            disc(red, x, 0.28, 0, 0.474, 0.087, 0.474, 1.571)
+            disc(metal, x, 0.28, 0, 0.37, 0.099, 0.37, 1.571)
+          }
+          tube(coal, x, 0.06, 0, 0.37, 0.063)
+          continue
+        }
+        form(moto ? 'tyre' : 'rim')(coal, x, r, 0, 2 * r, 2 * r, moto ? 1.19 : 0.7)
+        for (let j = 0; j < 8; j++) {
+          const a = (j * Math.PI) / 8,
+            u = r * 0.92 * Math.cos(a),
+            v = r * 0.92 * Math.sin(a)
+          tube(metal, x - u, r - v, x + u, r + v, moto ? 0.025 : 0.008)
+        }
+        disc(metal, x, r, 0, moto ? 0.27 : 0.08, moto ? 0.155 : 0.103, moto ? 0.27 : 0.08, 1.571)
+      }
+      tube(c, -l, r, -0.15, 0.79, 0.046)
+      tube(c, -l, r, 0, 0.322, 0.043)
+      tube(c, 0, 0.322, -0.223, 0.953, 0.052)
+      tube(c, -0.165, 0.778, l * 0.65, 0.824, 0.055)
+      tube(c, 0, 0.322, l * 0.65, 0.824, 0.06)
+      tube(metal, l, r, l * 0.56, 1.042, 0.055)
+      disc(coal, l * 0.56, 1.047, 0, 0.041, spin ? 0.54 : 0.59, 0.041, 1.571)
+      soft(coal, -0.222, 0.932, 0, 0.297, 0.081, 0.177)
+      disc(coal, 0, 0.323, 0, 0.184, 0.111, 0.184, 1.571)
+      for (const i of pair) box(coal, 0.11 * i, 0.323, 0.167 * i, 0.11, 0.035, 0.111)
+      if (moto) {
+        soft(red, 0.162, 0.819, 0, 0.552, 0.253, 0.427)
+        soft(coal, -0.355, 0.848, 0, 0.589, 0.123, 0.338)
+        soft('#51535a', 0, 0.494, 0, 0.457, 0.327, 0.385)
+        soft(red, -0.597, 0.775, 0, 0.381, 0.141, 0.325)
+        disc(metal, -0.359, 0.345, 0.237, 0.115, 0.704, 0.115, 0, 0, 1.42)
+        disc('#fff2bc', 0.557, 0.914, 0, 0.184, 0.104, 0.184, 0, 0, 1.57)
+        for (const i of pair) ball(coal, 0.371, 1.134, i * 0.303, 0.064, 0.092, 0.124)
+      }
+      break
+    }
+    case 'treadmill':
+      soft(coal, 0, 0.115, 0, 0.87, 0.181, 1.78)
+      box('#606773', 0, 0.206, 0.06, 0.695, 0.018, 1.49)
+      for (const i of pair) {
+        box(metal, i * 0.4, 0.224, 0, 0.071, 0.044, 1.644)
+        box(coal, i * 0.382, 0.68, -0.548, 0.068, 1.12, 0.092, -0.19)
+        soft(red, i * 0.382, 1.044, -0.41, 0.082, 0.078, 0.513)
+      }
+      soft(coal, 0, 1.183, -0.676, 0.85, 0.125, 0.413, 0.492)
+      box(blue, 0, 1.25, -0.636, 0.344, 0.014, 0.196, 0.492)
+      break
+    case 'bench':
+      soft('#434959', 0, 0.438, 0, 0.383, 0.12, 1.37)
+      for (const i of pair) {
+        box(metal, 0, 0.217, i * 0.485, 0.107, 0.434, 0.09)
+        box(coal, 0, 0.046, i * 0.485, 1.071, 0.092, 0.128)
+        box(metal, i * 0.465, 0.569, -0.477, 0.079, 1.121, 0.079)
+        for (let j = 0; j < 2; j++)
+          disc(
+            j ? red : coal,
+            i * (0.695 + j * 0.083),
+            1.006,
+            -0.477,
+            0.34 - j * 0.049,
+            0.078,
+            0.34 - j * 0.049,
+            0,
+            0,
+            1.571,
+          )
+      }
+      tube(metal, -0.895, 1.006, 0.895, 1.006, 0.047, -0.477)
+      break
+    case 'weights':
+      for (const i of pair) {
+        box(coal, i * 0.56, 0.397, 0, 0.068, 0.793, 0.092)
+        box(coal, i * 0.56, 0.04, 0, 0.088, 0.08, 0.49)
+      }
+      for (let j = 0; j < 3; j++) {
+        const y = 0.154 + 0.286 * j
+        box(metal, 0, y, 0, 1.13, 0.04, 0.391)
+        for (let k = -2; k <= 2; k++) {
+          disc(metal, k * 0.209, y + 0.108, 0, 0.043, 0.374, 0.043, 1.571)
+          for (const i of pair)
+            disc([coal, teal, red][j], k * 0.209, y + 0.108, i * 0.136, 0.179, 0.091, 0.179, 1.571)
+        }
+      }
+      break
     case 'oak':
     case 'shell':
     case 'padded': {

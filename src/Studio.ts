@@ -593,8 +593,8 @@ export class Studio {
     this.down = undefined
     this.container.style.cursor = ''
   }
-  thumbnail(model: string) {
-    return icon(this.renderer, model)
+  thumbnail(model: string, rotation: number) {
+    return icon(this.renderer, model, rotation)
   }
   objectPosition(id: number) {
     const item = this.plot.items.find((i) => i.id === id)

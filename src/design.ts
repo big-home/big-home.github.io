@@ -77,6 +77,22 @@ add('art', 'Structure', 'Wall print', 14, 1, 2.18)
 add('wardrobe', 'Living', 'Wardrobe', 6, 25, 2.38)
 
 add('stairs', 'Structure', 'Stairs', 10, 32, 2.5)
+add('ac', 'Utilities', 'Air conditioner', 10, 3, 2.35)
+add('aquarium', 'Living', 'Aquarium', 10, 4, 0.58)
+add('pump', 'Utilities', 'Water pump', 6, 4, 0.5)
+add('robot', 'Utilities', 'Cleaning robot', 4, 4, 0.11)
+add('dispenser', 'Utilities', 'Water dispenser', 4, 4, 1.36)
+add('curtains', 'Living', 'Curtains (Gordyn)', 24, 3, 2.42)
+add('catSit', 'Pets', 'Sitting cat', 4, 5, 0.46)
+add('catNap', 'Pets', 'Sleeping cat', 5, 6, 0.23)
+add('dogStand', 'Pets', 'Standing dog', 5, 10, 0.69)
+add('dogRest', 'Pets', 'Resting dog', 5, 10, 0.43)
+add('treadmill', 'Gym', 'Treadmill', 9, 18, 1.32)
+add('spin', 'Gym', 'Exercise bike', 6, 12, 1.2)
+add('bench', 'Gym', 'Bench press', 18, 14, 1.18)
+add('weights', 'Gym', 'Dumbbell rack', 12, 5, 0.87)
+add('bicycle', 'Transport', 'Bicycle', 18, 6, 1.12)
+add('motorcycle', 'Transport', 'Motorcycle', 21, 8, 1.18)
 export const groups = [...new Set(Object.values(catalog).map((s) => s.group))]
 export interface Plot {
   below?: Plot[]

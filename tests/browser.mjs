@@ -150,7 +150,11 @@ try {
   assert.ok((await state()).ground.includes(5))
   await btn('Objects')
   await p.getByRole('button', { name: /Stairs/ }).click()
+  const thumb = p.locator('.objectGrid .chosen img')
+  const initial = await thumb.getAttribute('src')
   await btn('Rotate brush left')
+  await p.waitForFunction((src) => document.querySelector('.objectGrid .chosen img')?.src !== src, initial)
+  assert.equal(await p.locator('.objectGrid .chosen small').textContent(), '32 × 10 tiles')
   await click(x, y)
   assert.equal((await state()).items[0].rotation, 1)
   const data = p.waitForEvent('download')
@@ -166,6 +170,29 @@ try {
     .setInputFiles({ name: 'Trial.json', mimeType: 'application/json', buffer })
   await p.getByText('Floor 2 · 2.5 m').waitFor()
   assert.equal(await len(), 1)
+  await btn('Objects')
+  for (const name of [
+    'Air conditioner',
+    'Aquarium',
+    'Cleaning robot',
+    'Water pump',
+    'Water dispenser',
+    'Curtains',
+    'Sitting cat',
+    'Sleeping cat',
+    'Standing dog',
+    'Resting dog',
+    'Treadmill',
+    'Exercise bike',
+    'Bench press',
+    'Dumbbell rack',
+    'Bicycle',
+    'Motorcycle',
+  ]) {
+    const card = p.getByRole('button', { name: new RegExp(name) })
+    await card.click()
+    assert.ok((await card.locator('img').getAttribute('src')).length > 1200)
+  }
   await p.setViewportSize({ width: 390, height: 844 })
   assert.ok(await p.locator('body').evaluate((body) => body.scrollWidth <= 390))
   assert.deepEqual(errors, [])
