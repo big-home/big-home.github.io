@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Big Home</title>
+  <path fill="#6948ee" d="M3 28 19 11l15 18v33l-11-6V40l-9-5v16l-8-4q-3-2-3-5Z"/>
+  <path fill="#9179ff" d="M19 11 38 2q4-2 7 1l16 14-27 12Z"/>
+  <path fill="#4426bb" fill-rule="evenodd" d="M34 29 61 17v25q0 4-4 6L34 62Zm8 6v11l11-6V30Z"/>
+</svg>
