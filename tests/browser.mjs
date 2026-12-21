@@ -50,8 +50,8 @@ try {
   }
   await btn('New project')
   await fill('Project name', 'Trial')
-  await fill('Width in tiles', 80)
-  await fill('Depth in tiles', 60)
+  await fill('Width in meters', 8)
+  await fill('Depth in meters', 6)
   await btn('Create project')
   assert.equal((await state()).w, 80)
   await btn('Top view')
@@ -76,6 +76,11 @@ try {
   await press('Control+z')
   assert.equal((await state()).rise.includes(250), false)
   await press('Control+y')
+  await btn('Wood')
+  await btn('Paint wall panel')
+  await click(x, y - 120)
+  assert.equal((await state()).wall[2], 1)
+  await btn('Paint wall panel')
   await press('Tab')
   await p.getByRole('button', { name: /Dining table/ }).click()
   await click(x + 125, y + 25)
@@ -103,7 +108,7 @@ try {
   await btn('Water')
   await fill('Height (cm)', 10)
   await p.locator('#brush').fill('12')
-  await stroke(x - 180, y + 145, x + 180, y + 145)
+  await stroke(x - 180, y + 110, x + 180, y + 145)
   assert.ok((await state()).level.includes(10))
   const prev = await state()
   await btn('Corner view')
@@ -126,8 +131,8 @@ try {
   await p.reload({ waitUntil: 'networkidle' })
   assert.deepEqual(prev, await state())
 
-  await btn('80 × 60 tiles')
-  await fill('Depth in tiles', 90)
+  await btn('8 × 6 m')
+  await fill('Depth in meters', 9)
   await btn('Apply size')
   assert.equal((await state()).d, 90)
   await press('Control+z')
@@ -192,6 +197,48 @@ try {
     const card = p.getByRole('button', { name: new RegExp(name) })
     await card.click()
     assert.ok((await card.locator('img').getAttribute('src')).length > 1200)
+  }
+  await btn('Top view')
+  for (const [name, on, off] of [
+    ['Door', 'Open', 'Close'],
+    ['Window', 'Open', 'Close'],
+    ['Floor lamp', 'Turn on', 'Turn off'],
+  ]) {
+    await p.getByRole('button', { name: new RegExp('^' + name + ' ') }).click()
+    await click(x - 155, y + 110)
+    await btn('Select object')
+    await click(x - 155, y + 110)
+    await btn(on)
+    assert.equal((await state()).items.at(-1).active, true)
+    await btn(off)
+    await btn('Delete object')
+  }
+  await btn('Lighting')
+  await btn('Night')
+  await fill('Sun direction', 120)
+  await btn('Play cycle')
+  await btn('Pause')
+  await btn('Day')
+  await btn('Lighting')
+  await btn('Walk')
+  await p.keyboard.down('w')
+  await p.waitForTimeout(300)
+  await p.keyboard.up('w')
+  await drag(400, 300, 500, 330)
+  await press('Escape')
+  for (const [label, size, count] of [
+    ['Courtyard Villa', 400, 2],
+    ['Studio Office', 300, 3],
+  ]) {
+    await btn('New project')
+    await p.getByRole('button', { name: new RegExp(label) }).click()
+    assert.equal(await p.getByLabel('Width in meters').inputValue(), String(size / 10))
+    await btn('Create project')
+    assert.equal((await state()).w, size)
+    assert.equal((await state()).above.length, count - 1)
+    for (let i = 1; i < count; i++) await press('PageUp')
+    await p.reload({ waitUntil: 'networkidle' })
+    assert.equal((await state()).below.length, count - 1)
   }
   await p.setViewportSize({ width: 390, height: 844 })
   assert.ok(await p.locator('body').evaluate((body) => body.scrollWidth <= 390))

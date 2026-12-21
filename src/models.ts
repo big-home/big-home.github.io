@@ -1,7 +1,18 @@
 import { catalog } from './design.ts'
 import { random } from './surfaces.ts'
 
-export type Shape = 'ear' | 'rim' | 'tyre' | 'box' | 'soft' | 'ball' | 'leaf' | 'pot' | 'disc' | 'shade' | 'shadow'
+export type Shape =
+  | 'ear'
+  | 'rim'
+  | 'tyre'
+  | 'box'
+  | 'soft'
+  | 'ball'
+  | 'leaf'
+  | 'pot'
+  | 'disc'
+  | 'shade'
+  | 'shadow'
 export type Part = {
   shape: Shape
   color: string
@@ -24,8 +35,9 @@ const ivory = '#fff6e6',
   wood = '#89512e',
   light = '#e3af75',
   green = '#71967c'
-export function parts(model: string) {
-  if (made.has(model)) return made.get(model)!
+export function parts(model: string, active = false) {
+  const key = model + Number(active)
+  if (made.has(key)) return made.get(key)!
   const out: Part[] = []
   const rand = random(116)
   const [tw, td, H] = catalog[model].size
@@ -86,7 +98,7 @@ export function parts(model: string) {
   function lamp(x: number, y: number, z: number) {
     disc(brass, x, y + 0.025, z, 0.24, 0.05, 0.24)
     disc(brass, x, y + 0.19, z, 0.038, 0.36, 0.038)
-    shade('#ffebba', x, y + 0.42, z, 0.4, 0.27, 0.4)
+    shade(active ? '#ffe49e' : '#ffebba', x, y + 0.42, z, 0.4, 0.27, 0.4)
   }
   function kitchenPull(x: number, y: number, z: number, w = 0.22) {
     box(coal, x, y, z, w, 0.027, 0.035)
@@ -99,6 +111,37 @@ export function parts(model: string) {
   const tube = (c: string, x: number, y: number, u: number, v: number, t: number, z = 0) =>
     disc(c, (x + u) / 2, (y + v) / 2, z, t, Math.hypot(u - x, v - y), t, 0, 0, Math.atan2(x - u, v - y))
   switch (model) {
+    case 'laptop':
+      soft(metal, 0, 0.014, 0, 0.39, 0.028, 0.28)
+      box(coal, 0, 0.03, -0.026, 0.351, 0.008, 0.139)
+      box('#778492', 0, 0.03, 0.084, 0.118, 0.006, 0.065)
+      soft(coal, 0, 0.136, -0.129, 0.39, 0.224, 0.02, -0.11)
+      box('#4274b4', 0, 0.136, -0.117, 0.36, 0.194, 0.005, -0.11)
+      break
+    case 'pc':
+      soft(coal, -0.105, 0.021, -0.086, 0.241, 0.042, 0.148)
+      box(metal, -0.105, 0.113, -0.116, 0.05, 0.208, 0.038)
+      soft(coal, -0.105, 0.295, -0.122, 0.594, 0.36, 0.046)
+      box('#387b97', -0.105, 0.295, -0.096, 0.554, 0.321, 0.008)
+      box('#95cfdf', -0.152, 0.32, -0.089, 0.299, 0.188, 0.006)
+      soft('#363b46', 0.342, 0.239, -0.048, 0.193, 0.478, 0.387)
+      for (const y of [0.144, 0.306]) disc(teal, 0.342, y, 0.15, 0.124, 0.017, 0.124, 1.571)
+      soft(coal, -0.13, 0.017, 0.157, 0.415, 0.034, 0.146)
+      for (let j = 0; j < 4; j++) box(metal, -0.13, 0.035, 0.107 + j * 0.03, 0.38, 0.004, 0.009)
+      ball(coal, 0.159, 0.024, 0.16, 0.07, 0.047, 0.109)
+      break
+    case 'printer':
+      soft('#dedfe4', 0, 0.129, 0, 0.494, 0.258, 0.363)
+      soft(coal, 0, 0.269, 0, 0.487, 0.062, 0.353)
+      box(coal, 0, 0.102, 0.181, 0.397, 0.073, 0.012)
+      box(white, 0, 0.099, 0.183, 0.31, 0.012, 0.089)
+      box(teal, 0.135, 0.205, 0.183, 0.114, 0.05, 0.014)
+      break
+    case 'carport':
+      for (const i of pair) for (const j of pair) box(coal, i * 3.61, 1.39, j * 2.96, 0.19, 2.78, 0.19)
+      for (const j of pair) box(coal, 0, 2.67, j * 2.96, 7.5, 0.19, 0.21)
+      for (let i = -9; i <= 9; i++) box(oak, i * 0.4, 2.77, 0, 0.165, 0.16, 6.4)
+      break
     case 'ac':
       soft('#e8e9ed', 0, 2.18, 0, 1, 0.34, 0.29)
       soft(white, 0, 2.23, 0.085, 0.98, 0.21, 0.13)
@@ -437,7 +480,28 @@ export function parts(model: string) {
       }
       box(oak, -0.46, 2.13, 0, 0.065, 0.065, 3.89, 0.663)
       break
+    case 'floorLamp':
+    case 'tableLamp':
+    case 'lantern': {
+      const garden = model === 'lantern'
+      disc(coal, 0, 0.024, 0, W * 0.78, 0.048, W * 0.78)
+      disc(garden ? coal : brass, 0, H * 0.42, 0, W * 0.09, H * 0.82, W * 0.09)
+      const shadeColor = active ? '#ffe49e' : '#978c80'
+      if (garden) {
+        soft(shadeColor, 0, 0.64, 0, 0.25, 0.32, 0.25)
+        for (const i of pair) for (const j of pair) box(coal, i * 0.129, 0.64, j * 0.129, 0.023, 0.35, 0.023)
+        for (const y of [0.46, 0.82]) soft(coal, 0, y, 0, 0.345, 0.06, 0.345)
+      } else shade(shadeColor, 0, H - W * 0.38, 0, W, W * 0.76, W)
+      break
+    }
     case 'door':
+      if (active) {
+        for (const i of pair) box(wood, 0, 1.05, i * 0.284, 0.095, 2.1, 0.032)
+        box(wood, 0, 2.073, 0, 0.1, 0.054, 0.6)
+        soft(oak, 0.274, 1.02, -0.265, 0.548, 2.04, 0.073)
+        for (const i of pair) ball(brass, 0.47, 1, -0.265 + i * 0.069, 0.061, 0.061, 0.061)
+        break
+      }
       box(wood, 0, 1.05, 0, 0.095, 2.1, 0.6)
       box(oak, 0, 1.02, 0, 0.101, 2.04, 0.518)
       for (const i of pair) {
@@ -657,6 +721,7 @@ export function parts(model: string) {
       break
     case 'window':
       for (let i = -1; i <= 1; i++) {
+        if (active && i === 0) continue
         box('#a7cbd1', i, 1.46, 0, 1, 2.564, 0.042)
         box('#c5dfe1', i, 1.901, 0.026, 1, 1.503, 0.005)
       }
@@ -675,6 +740,6 @@ export function parts(model: string) {
       ball('#809d8b', -0.19, 1.359, 0.068, 0.824, 0.5, 0.013, 0, 0, -0.3)
       break
   }
-  made.set(model, out)
+  made.set(key, out)
   return out
 }

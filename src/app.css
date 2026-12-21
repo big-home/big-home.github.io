@@ -1281,3 +1281,196 @@ kbd {
     grid-row: 2/4;
   }
 }
+.environment,
+.sunlight,
+.steps,
+.walkHelp {
+  position: absolute;
+  z-index: 5;
+}
+.environment {
+  display: flex;
+  gap: 6px;
+  top: var(--space);
+  right: calc(var(--space) + 90px);
+}
+.environment button {
+  font-size: 13px;
+  padding: 0 12px;
+  box-shadow: 0 2px 6px #24244709;
+}
+.environment svg {
+  width: 17px;
+}
+.sunlight {
+  top: calc(var(--space) + 48px);
+  right: calc(var(--space) + 90px);
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  min-width: 230px;
+}
+.sunlight label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.sunlight input {
+  width: 100%;
+  display: block;
+  margin: 8px 0;
+  accent-color: var(--accent);
+}
+.sunlight > div {
+  display: flex;
+  justify-content: space-between;
+}
+.panelPaint {
+  width: 100%;
+  margin-bottom: 16px;
+}
+.panelPaint.on,
+.toggleItem {
+  background: var(--tint);
+  color: var(--accent);
+}
+.toggleItem {
+  padding-inline: 8px;
+}
+.context {
+  max-width: 95%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.walking main {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+.walking main > :is(.viewSwitch, .dock, .compass, .floors, .cameraActions),
+.walking > :is(aside, header, .status) {
+  display: none;
+}
+.walking .scene {
+  cursor: grab;
+}
+.walking .environment,
+.walking .sunlight {
+  right: var(--space);
+}
+.steps,
+.walkHelp {
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  touch-action: none;
+}
+.walkHelp {
+  bottom: 85px;
+  background: #181a30c9;
+  color: white;
+  padding: 9px 15px;
+  border-radius: 9px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (max-width: 1020px) {
+  .project {
+    gap: 5px;
+  }
+  .toolsHead {
+    width: auto;
+    border: 0;
+  }
+  .environment,
+  .sunlight {
+    right: var(--space);
+  }
+  .compass {
+    top: 74px;
+  }
+}
+@media (max-width: 825px) {
+  .environment {
+    top: 117px;
+    left: var(--space);
+    right: auto;
+  }
+  .sunlight {
+    top: 163px;
+  }
+  .environment button {
+    height: 32px;
+  }
+  .walking .environment {
+    top: 12px;
+    left: auto;
+  }
+  .walking .sunlight {
+    top: 54px;
+  }
+  .rename {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .project {
+    gap: 1px;
+  }
+  .toolsHead {
+    padding-left: 4px;
+  }
+  .project .history .tool {
+    min-width: 24px;
+  }
+  .project .dimensions {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+  .settings .panelPaint {
+    grid-column: 1/-1;
+    height: 27px;
+    margin-bottom: 4px;
+  }
+  .settings:has(.panelPaint) .heightRow {
+    grid-row: 3/5;
+  }
+}
+.paints {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+  grid-column: 1/-1;
+}
+.paints button {
+  border: 1px solid #0002;
+  border-radius: 6px;
+  height: 27px;
+}
+.paints button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.choice button {
+  justify-content: flex-start;
+  padding: 12px;
+  text-align: left;
+  font-size: 13px;
+}
+.choice small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+@media (max-width: 430px) {
+  .choice button {
+    padding: 8px;
+  }
+  .choice svg {
+    display: none;
+  }
+}

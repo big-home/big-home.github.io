@@ -18,6 +18,7 @@ const forms: Record<Shape, T.BufferGeometry> = {
   shade: new T.CylinderGeometry(0.245, 0.5, 1, 14),
   shadow: ground,
 }
+const glowing = new T.MeshBasicMaterial()
 const solid = new T.MeshLambertMaterial()
 const ghost = new T.MeshBasicMaterial({ transparent: true, opacity: 0.39, depthWrite: false })
 export function shadowTexture(square: boolean) {
@@ -49,7 +50,7 @@ const ao = new T.MeshBasicMaterial({
 })
 
 export function furniture(p: Plot, preview?: Item, previewY?: number) {
-  const batches = new Map<Shape, { matrix: T.Matrix4; color: string; id: number }[]>()
+  const batches = new Map<string, { matrix: T.Matrix4; color: string; id: number }[]>()
   const tops = new Map<number, number>()
   const pivot = new T.Object3D(),
     obj = new T.Object3D()
@@ -63,11 +64,14 @@ export function furniture(p: Plot, preview?: Item, previewY?: number) {
     pivot.rotation.y = item.rotation * Math.PI * 0.5
     pivot.updateMatrix()
     const append = (key: Shape, color: string) => {
-      if (!batches.has(key)) batches.set(key, [])
+      const batchKey = color === '#ffe49e' ? key + '-lit' : key
+      if (!batches.has(batchKey)) batches.set(batchKey, [])
       obj.updateMatrix()
-      batches.get(key)!.push({ matrix: obj.matrix.clone().premultiply(pivot.matrix), color, id: item.id })
+      batches
+        .get(batchKey)!
+        .push({ matrix: obj.matrix.clone().premultiply(pivot.matrix), color, id: item.id })
     }
-    for (const part of parts(item.model)) {
+    for (const part of parts(item.model, item.active ?? false)) {
       obj.position.set(part.x, part.y, part.z)
       obj.rotation.set(part.rx, part.ry, part.rz, 'YXZ')
       obj.scale.set(part.w, part.h, part.d)
@@ -82,9 +86,15 @@ export function furniture(p: Plot, preview?: Item, previewY?: number) {
     }
   }
   const meshes: T.InstancedMesh[] = []
-  for (const [shape, batch] of batches) {
+  for (const [key, batch] of batches) {
+    const shape = key.split('-')[0] as Shape
     const isAO = shape === 'shadow'
-    const mesh = new T.InstancedMesh(forms[shape], preview ? ghost : isAO ? ao : solid, batch.length)
+    const lit = key.endsWith('-lit')
+    const mesh = new T.InstancedMesh(
+      forms[shape],
+      preview ? ghost : isAO ? ao : lit ? glowing : solid,
+      batch.length,
+    )
     const ids: number[] = []
     const color = new T.Color()
     batch.forEach(({ matrix, color: c, id }, index) => {

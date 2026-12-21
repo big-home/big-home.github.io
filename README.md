@@ -2,6 +2,12 @@
 
 [Open the editor](https://big-home.github.io/)
 
+**New project** includes Garden House (20 × 20 m), Courtyard Villa (40 × 40 m, two floors and a double carport) and Studio Office (30 × 30 m, three floors). Enter whole meters for custom plots or resizing. Each meter spans ten tiles. Use Page Up and Page Down to choose the active level.
+
+**Lighting** controls time, sun direction and the automatic day cycle. Select a lamp to switch it on or off. Doors and windows can be opened from their selection controls. Place an insert parallel to a wall to create an opening.
+
+**Walk** starts a first-person visit on the selected floor. Use WASD or the on-screen arrows to move, drag to look, and click a lamp, window or door to operate it. Exit with Escape to switch floors. Walking respects walls and closed doors. Furniture and stairs are decorative during a walk.
+
 Use **+** beside the floor selector to add a floor above the highest wall. If there are no walls, the next floor starts 250 cm higher. Use Page Up and Page Down to change floors. Paint the upper surface where needed and leave stair openings unpainted. Find Stairs under Structure.
 
 Click furniture with the selection tool or a tile brush to show its controls. Press M to move, R to rotate or Delete to remove. With an object brush, clicking another model stacks it. Shift-click to stack identical models. Duplicate lets you choose where the copy goes.
@@ -30,7 +36,8 @@ The first visit opens an editable sample called **Garden House**. Choose **New p
 | Action | Control |
 | --- | --- |
 | Paint or place | Click the plot |
-| Paint a continuous stroke | Hold Shift while dragging |
+| Draw a filled tile rectangle or a straight wall | Hold Shift and drag from start to end |
+| Refinish a straight wall section | Choose Walls → Paint wall panel, select a color or material and click a wall |
 | Rotate the camera | Drag |
 | Pan | Right-drag, middle-drag or choose the hand tool |
 | Zoom | Scroll over a point or use the + and − buttons |
@@ -47,7 +54,7 @@ Use **Top** for precise layout work. Zoom in to see individual tiles. The overvi
 - **Tiles** set the ground elevation in centimetres. The default is 0. Painting the same height twice keeps that elevation.
 - **Walls** rise above the ground on a separate layer. Their default height is 250 cm. The eraser clears the active layer.
 - **Objects** snap to tile footprints. Click a table with the TV brush to put the TV on top. Use **Move** and click the object and its destination. **Rotate** turns an object 90 degrees. **Delete** removes one object. Moving a support leaves its contents at the original location on the next available surface.
-- **Download** above the tools saves the camera view as a PNG without editor controls.
+- The photo button next to undo and redo saves the camera view as a PNG without editor controls.
 
 The editor automatically saves one project in browser storage for the current site. A new project replaces it. Undo history lasts until the page reloads. A PNG is a snapshot and cannot restore an editable project. Different browser profiles, ports and domains have separate storage.
 

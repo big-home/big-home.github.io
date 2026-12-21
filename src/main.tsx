@@ -1,3 +1,18 @@
+import { templates } from './templates'
+import { isLamp, finishes } from './design.ts'
+import {
+  Image as Photo,
+  Sun,
+  Moon,
+  Footprints,
+  Lightbulb,
+  DoorOpen,
+  PaintRoller,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+} from 'lucide-react'
 import { floorAt, storeyHeight } from './design.ts'
 import { Copy, RotateCcw, Save, FolderOpen, ChevronUp } from 'lucide-react'
 import { useState, useRef, useEffect, useLayoutEffect, type ReactNode } from 'react'
@@ -30,7 +45,6 @@ import {
   MousePointerClick,
   Ruler,
   TriangleAlert,
-  Download,
   SquareDashed,
   Orbit,
 } from 'lucide-react'
@@ -124,9 +138,11 @@ function Dialog({
   close: () => void
 }) {
   const [name, setName] = useState(mode === 'new' ? 'My home' : plot.name)
-  const [w, setW] = useState(String(mode === 'new' ? 200 : plot.w))
-  const [d, setD] = useState(String(mode === 'new' ? 200 : plot.d))
-  const [sample, setSample] = useState(false)
+  const [w, setW] = useState(String(mode === 'new' ? 20 : plot.w / 10))
+  const [d, setD] = useState(String(mode === 'new' ? 20 : plot.d / 10))
+  const [template, setTemplate] = useState(0)
+  const sample = template > 0
+  const size = templates[template].size
   const resizing = mode === 'resize',
     creating = mode === 'new'
   const dialog = useRef<HTMLDialogElement>(null)
@@ -135,9 +151,9 @@ function Dialog({
   }, [])
   function save() {
     if (creating) {
-      if (sample) commit({ ...starter(), name: name.trim() || 'Garden House' })
-      else commit(blank(+w, +d, name.trim() || 'My home'))
-    } else if (resizing) commit(resized(plot, +w, +d))
+      if (sample) commit({ ...templates[template].make(), name: name.trim() || templates[template].name })
+      else commit(blank(+w * 10, +d * 10, name.trim() || 'My home'))
+    } else if (resizing) commit(resized(plot, +w * 10, +d * 10))
     else commit({ ...plot, name: name.trim() || plot.name })
     close()
   }
@@ -176,7 +192,7 @@ function Dialog({
             <div className="instructions">
               {[
                 ['Paint a tile or place an object', 'Click'],
-                ['Paint continuously', 'Shift + drag'],
+                ['Draw tile rectangle or wall line', 'Shift + drag'],
                 ['Orbit the camera', 'Drag'],
                 ['Pan the camera', 'Right drag'],
                 ['Zoom to the cursor', 'Scroll'],
@@ -222,50 +238,72 @@ function Dialog({
             )}
             {creating && (
               <div className="choice">
-                <button type="button" className={!sample ? 'chosen' : ''} onClick={() => setSample(false)}>
-                  <SquareDashed />
-                  Blank plot
-                </button>
-                <button type="button" className={sample ? 'chosen' : ''} onClick={() => setSample(true)}>
-                  <Box />
-                  Garden House
-                </button>
+                {templates.map((option, index) => (
+                  <button
+                    type="button"
+                    key={index}
+                    className={template === index ? 'chosen' : ''}
+                    onClick={() => {
+                      if (templates.some((t) => t.name === name)) setName(option.name)
+                      setTemplate(index)
+                    }}
+                  >
+                    {index ? <Box /> : <SquareDashed />}
+                    <span>
+                      {option.label}
+                      <small>
+                        {index
+                          ? index +
+                            ' floor' +
+                            (index > 1 ? 's' : '') +
+                            ' · ' +
+                            option.size / 10 +
+                            ' × ' +
+                            option.size / 10 +
+                            ' m'
+                          : 'Custom size'}
+                      </small>
+                    </span>
+                  </button>
+                ))}
               </div>
             )}
             {(creating || resizing) && (
               <>
                 <div className="dims">
                   <label>
-                    Width in tiles
+                    Width in meters
                     <input
                       type="number"
                       required
                       min="1"
-                      max="500"
+                      max="50"
+                      step="1"
                       disabled={sample}
-                      value={sample ? 200 : w}
+                      value={sample ? size / 10 : w}
                       onChange={(e) => setW(e.currentTarget.value)}
                     />
                   </label>
                   <X size={15} />
                   <label>
-                    Depth in tiles
+                    Depth in meters
                     <input
                       type="number"
                       required
                       min="1"
-                      max="500"
+                      max="50"
+                      step="1"
                       disabled={sample}
-                      value={sample ? 200 : d}
+                      value={sample ? size / 10 : d}
                       onChange={(e) => setD(e.currentTarget.value)}
                     />
                   </label>
                 </div>
                 <div className="measure">
-                  <Ruler size={18} /> {sample ? 20 : +w / 10} m × {sample ? 20 : +d / 10} m{' '}
+                  <Ruler size={18} /> {sample ? size : +w * 10} × {sample ? size : +d * 10} tiles{' '}
                   <span>1 tile = 10 cm × 10 cm</span>
                 </div>
-                {resizing && (+w < plot.w || +d < plot.d) && (
+                {resizing && (+w * 10 < plot.w || +d * 10 < plot.d) && (
                   <p className="warn">
                     Shrinking the plot crops the edges and removes objects outside the new area.
                   </p>
@@ -412,10 +450,10 @@ function Status({ b, selected, position }: { b: Brush; selected: number; positio
   const name = isObject
     ? catalog[b.model].name
     : b.pack === 'Walls'
-      ? walls[b.material] + ' wall'
+      ? (walls[b.material] ?? Object.keys(finishes)[b.material - 5]) + ' wall'
       : tiles[b.material]
   const message = {
-    paint: isObject ? name : name + ' · ' + b.height + ' cm',
+    paint: isObject || b.panel ? name : name + ' · ' + b.height + ' cm',
     erase: 'Eraser · ' + b.pack,
     pan: 'Pan view',
     select: 'Select object',
@@ -424,7 +462,13 @@ function Status({ b, selected, position }: { b: Brush; selected: number; positio
     delete: 'Delete object',
   }[b.action]
   const tips = {
-    paint: isObject ? 'Click to place or stack · R to rotate' : 'Shift + drag to paint',
+    paint: isObject
+      ? 'Click to place or stack · R to rotate'
+      : b.pack === 'Tiles'
+        ? 'Shift + drag for rectangle'
+        : b.panel
+          ? 'Click a wall panel'
+          : 'Shift + drag for line',
     erase: isObject ? 'Click an object to remove' : 'Shift + drag to erase',
     select: 'Click an object to select it',
     pan: 'Drag to pan · Scroll to zoom',
@@ -473,6 +517,34 @@ function App() {
   const [selected, select] = useState(0)
   const [saved, setSaved] = useState(true)
   const [grid, setGrid] = useState(true)
+  const [walking, setWalking] = useState(false)
+  const [lighting, showLighting] = useState(false)
+  const [hour, setHour] = useState(14)
+  const [direction, setDirection] = useState(-53)
+  const [cycle, setCycle] = useState(false)
+  useEffect(() => {
+    studio.current?.lighting(hour, direction)
+  }, [hour, direction])
+  useEffect(() => {
+    if (!cycle) return
+    const timer = window.setInterval(() => setHour((h) => (h + 0.25) % 24), 375)
+    return () => window.clearInterval(timer)
+  }, [cycle])
+  function walk(on: boolean) {
+    select(0)
+    studio.current?.setWalk(on)
+    setWalking(on)
+  }
+  useEffect(() => {
+    const release = (e: KeyboardEvent) => studio.current?.walk?.keys.delete(e.key.toLowerCase())
+    const clear = () => studio.current?.walk?.keys.clear()
+    window.addEventListener('keyup', release)
+    window.addEventListener('blur', clear)
+    return () => {
+      window.removeEventListener('keyup', release)
+      window.removeEventListener('blur', clear)
+    }
+  }, [])
   const [modal, setModal] = useState<Modal>()
   const [toast, setToast] = useState('')
   const timer = useRef(0)
@@ -582,7 +654,9 @@ function App() {
     const scene = studio.current!
     if (scene.plot !== plot) {
       const reset = scene.plot.w !== plot.w || scene.plot.d !== plot.d
+      const floorChanged = scene.plot.below?.length !== plot.below?.length
       scene.rebuild(plot)
+      if (floorChanged) scene.refreshCamera()
       if (reset || resetCamera.current) scene.reset()
       resetCamera.current = false
     }
@@ -602,6 +676,14 @@ function App() {
     function key(e: KeyboardEvent) {
       if (modal || e.target instanceof HTMLSelectElement) return
       const k = e.key.toLowerCase()
+      if (walking) {
+        if (k === 'escape') walk(false)
+        else if (!e.ctrlKey && !e.metaKey) {
+          studio.current?.walk?.keys.add(k)
+          if (k.startsWith('arrow')) e.preventDefault()
+        }
+        return
+      }
       if (e.target instanceof HTMLInputElement && e.target.type !== 'range') {
         if (k !== 'tab') return
         e.target.blur()
@@ -637,24 +719,12 @@ function App() {
   })
   const current = plot.items.find((i) => i.id === selected)
   return (
-    <div className="app">
+    <div className={'app' + (walking ? ' walking' : '')}>
       <header>
         <div className="toolsHead">
           <div className="brand">
             <img src="./home.svg" alt="" />
             Big Home
-          </div>
-          <div className="history">
-            <Tool title="Undo (Ctrl+Z)" disabled={!history.past.length} onClick={() => travel()}>
-              <Undo2 />
-            </Tool>
-            <Tool title="Redo (Ctrl+Y)" disabled={!history.future.length} onClick={() => travel(true)}>
-              <Redo2 />
-            </Tool>
-            <i />
-            <Tool title="Download preview as PNG" onClick={() => studio.current?.download()}>
-              <Download />
-            </Tool>
           </div>
         </div>
         <div className="project">
@@ -670,6 +740,19 @@ function App() {
             {saved ? 'Saved' : 'Unsaved'}
           </span>
           <div className="spacer" />
+          <div className="history">
+            <Tool title="Undo (Ctrl+Z)" disabled={!history.past.length} onClick={() => travel()}>
+              <Undo2 />
+            </Tool>
+            <Tool title="Redo (Ctrl+Y)" disabled={!history.future.length} onClick={() => travel(true)}>
+              <Redo2 />
+            </Tool>
+            <i />
+            <Tool title="Download preview as PNG" onClick={() => studio.current?.download()}>
+              <Photo />
+            </Tool>
+          </div>
+
           <Tool title="Save project as JSON" onClick={saveFile}>
             <Save />
           </Tool>
@@ -689,7 +772,7 @@ function App() {
           />
           <button className="outline dimensions" title="Change plot size" onClick={() => setModal('resize')}>
             <Grid3X3 />
-            {plot.w} × {plot.d} tiles
+            {plot.w / 10} × {plot.d / 10} m
             <ChevronDown />
           </button>
           <button className="primary new" onClick={() => setModal('new')}>
@@ -831,25 +914,52 @@ function App() {
                 Remove walls
               </button>
             )}
-            <div className="size">
-              <label htmlFor="brush">Brush size</label>
-              <output>
-                {b.size} × {b.size}
-              </output>
-            </div>
-            <input
-              type="range"
-              aria-label="Brush size"
-              id="brush"
-              min="1"
-              max="20"
-              value={b.size}
-              style={{
-                background: `linear-gradient(90deg,var(--accent) ${((b.size - 1) / 19) * 100}%,#e6e6ec 0)`,
-              }}
-              onChange={(e) => change({ size: Number(e.currentTarget.value) })}
-            />
-            <Height key={tab} brush={b} change={change} />
+            {tab === 1 && (
+              <button
+                className={'outline panelPaint ' + (b.panel && b.action === 'paint' ? 'on' : '')}
+                onClick={() => change({ panel: !b.panel, action: 'paint' })}
+              >
+                <PaintRoller />
+                Paint wall panel
+              </button>
+            )}
+            {tab === 1 && b.panel && b.action === 'paint' && (
+              <div className="paints">
+                {Object.entries(finishes).map(([name, color], index) => (
+                  <button
+                    key={name}
+                    title={name}
+                    aria-label={name}
+                    aria-pressed={b.material === index + 5}
+                    style={{ backgroundColor: color }}
+                    onClick={() => change({ material: index + 5 })}
+                  />
+                ))}
+              </div>
+            )}
+            {!(b.panel && b.action === 'paint') && (
+              <>
+                <div className="size">
+                  <label htmlFor="brush">Brush size</label>
+                  <output>
+                    {b.size} × {b.size}
+                  </output>
+                </div>
+                <input
+                  type="range"
+                  aria-label="Brush size"
+                  id="brush"
+                  min="1"
+                  max="20"
+                  value={b.size}
+                  style={{
+                    background: `linear-gradient(90deg,var(--accent) ${((b.size - 1) / 19) * 100}%,#e6e6ec 0)`,
+                  }}
+                  onChange={(e) => change({ size: Number(e.currentTarget.value) })}
+                />
+                <Height key={tab} brush={b} change={change} />
+              </>
+            )}
           </div>
         )}
         <div className="tileInfo">
@@ -858,6 +968,93 @@ function App() {
       </aside>
       <main>
         <div ref={canvas} className={'scene ' + b.action} />
+        <div className="environment">
+          <button className="outline" onClick={() => showLighting(!lighting)}>
+            {hour > 6 && hour < 18 ? <Sun /> : <Moon />}Lighting
+          </button>
+          <button className="outline" onClick={() => walk(!walking)}>
+            <Footprints />
+            {walking ? 'Exit walk' : 'Walk'}
+          </button>
+        </div>
+        {lighting && (
+          <div className="float sunlight">
+            <label>
+              Time · {String(Math.floor(hour)).padStart(2, '0')}:
+              {String(Math.round((hour % 1) * 60)).padStart(2, '0')}
+              <input
+                type="range"
+                aria-label="Time of day"
+                min="0"
+                max="23.75"
+                step=".25"
+                value={hour}
+                onChange={(e) => {
+                  setCycle(false)
+                  setHour(+e.target.value)
+                }}
+              />
+            </label>
+            <label>
+              Sun direction · {direction}°
+              <input
+                type="range"
+                aria-label="Sun direction"
+                min="-180"
+                max="180"
+                value={direction}
+                onChange={(e) => setDirection(+e.target.value)}
+              />
+            </label>
+            <div>
+              <Tool
+                title="Day"
+                onClick={() => {
+                  setCycle(false)
+                  setHour(12)
+                }}
+              >
+                <Sun />
+              </Tool>
+              <Tool
+                title="Night"
+                onClick={() => {
+                  setCycle(false)
+                  setHour(22)
+                }}
+              >
+                <Moon />
+              </Tool>
+              <button className="outline" onClick={() => setCycle(!cycle)}>
+                {cycle ? 'Pause' : 'Play cycle'}
+              </button>
+            </div>
+          </div>
+        )}
+        {walking && (
+          <>
+            <div className="walkHelp">WASD to walk · Drag to look · Esc to exit</div>
+            <div className="float steps">
+              {[ArrowLeft, ArrowUp, ArrowDown, ArrowRight].map((Icon, i) => {
+                const key = 'awsd'[i]
+                return (
+                  <button
+                    key={key}
+                    className="tool"
+                    aria-label={'Walk ' + key}
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId)
+                      studio.current?.walk?.keys.add(key)
+                    }}
+                    onLostPointerCapture={() => studio.current?.walk?.keys.delete(key)}
+                  >
+                    <Icon />
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
         <div className="float floors">
           <Tool title="Previous floor (Page Down)" disabled={!floor} onClick={() => navigate(floor - 1)}>
             <ChevronDown />
@@ -879,6 +1076,26 @@ function App() {
         </div>
         {current && b.action !== 'move' && (
           <div className="float context" style={studio.current?.objectPosition(selected)}>
+            {(isLamp(current.model) || ['window', 'door'].includes(current.model)) && (
+              <button
+                className="tool toggleItem"
+                onClick={() => {
+                  const p = clone(plot)
+                  p.items.find((i) => i.id === selected)!.active = !current.active
+                  commit(p)
+                  select(selected)
+                }}
+              >
+                {isLamp(current.model) ? <Lightbulb /> : <DoorOpen />}
+                {isLamp(current.model)
+                  ? current.active
+                    ? 'Turn off'
+                    : 'Turn on'
+                  : current.active
+                    ? 'Close'
+                    : 'Open'}
+              </button>
+            )}
             <Tool title="Move (M)" onClick={() => action('move')}>
               <Move />
             </Tool>

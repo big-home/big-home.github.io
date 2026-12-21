@@ -11,11 +11,40 @@ import {
   footprint,
   History,
   paint,
+  shape,
+  panelPaint,
+  cutWalls,
   place,
   resized,
   rotate,
   serialize,
 } from '../src/design.ts'
+import { villa, office } from '../src/templates.ts'
+
+test('shift shapes are inclusive, independent of intermediate points and reversible', () => {
+  const p = blank(40, 40)
+  shape(p, {pack:'Tiles',size:8,height:10,material:2}, {x:9,z:8}, {x:2,z:3})
+  assert.equal(p.ground.filter(Boolean).length,48)
+  shape(p, {pack:'Walls',size:1,height:250,material:2},{x:4,z:1},{x:4,z:30})
+  assert.equal(p.wall.filter(Boolean).length,30)
+  panelPaint(p,4,12,5)
+  assert.equal(p.wall.filter(n=>n===6).length,30)
+  assert.equal(p.rise[12*40+4],250)
+  const door=place(p,'door',4,12,0)
+  assert.equal(cutWalls(p).wall.filter(Boolean).length,24)
+  detach(p,door.id)
+  assert.equal(cutWalls(p).wall.filter(Boolean).length,30)
+})
+
+test('free templates include their vehicles, equipment and upper levels',()=>{
+  const house=deserialize(serialize(villa()))
+  assert.equal(house.items.filter(i=>catalog[i.model].group==='Cars').length,2)
+  assert.ok(house.items.some(i=>i.model==='carport'))
+  assert.equal(house.above.length,1)
+  const building=deserialize(serialize(office()))
+  assert.equal(building.above.length,2)
+  for(const id of ['laptop','pc','printer'])assert.ok(building.items.some(i=>i.model===id))
+})
 import { starter } from '../src/starter.ts'
 
 const brush = { pack: 'Tiles', size: 1, material: 2, height: 10, action: 'paint' }

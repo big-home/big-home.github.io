@@ -1,9 +1,9 @@
 import * as T from 'three'
-import { tiles, walls, type Plot } from './design.ts'
+import { tiles, walls, finishes, type Plot } from './design.ts'
 import { texture } from './surfaces'
 
 const surfaces = [...tiles, 'Oak', 'Void']
-const wallFinishes = [...walls, 'Plaster']
+const wallFinishes = [...walls, 'Plaster', ...Object.keys(finishes)]
 const scales: Record<string, number> = {
   Grass: 3.5,
   Gravel: 1.4,
@@ -23,6 +23,8 @@ export const lines = { value: 1 },
   detail = { value: 0 }
 
 export function surface(name: string, grid: boolean) {
+  if (Object.hasOwn(finishes, name))
+    return new T.MeshLambertMaterial({ color: finishes[name as keyof typeof finishes] })
   if (name === 'Void') return new T.MeshLambertMaterial({ visible: false })
   const mat = new T.MeshLambertMaterial({ color: name === 'Plaster' ? '#fffcf2' : '#ffffff' })
   if (name !== 'Plaster') {

@@ -170,5 +170,9 @@ export function starter() {
     [21, 40],
   ])
     prop('flower', x, z)
+  prop('floorLamp', 82, 85)
+  prop('lantern', 75, 151)
+  prop('lantern', 102, 145)
+  for (const item of p.items) if (['night', 'floorLamp', 'lantern'].includes(item.model)) item.active = true
   return p
 }

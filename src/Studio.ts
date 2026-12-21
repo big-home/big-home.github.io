@@ -1,3 +1,5 @@
+import { Walk } from './walk'
+import { cutWalls, shape, panelPaint, isLamp } from './design.ts'
 import { storeyHeight } from './design.ts'
 import * as T from 'three'
 import {
@@ -43,6 +45,52 @@ export class Studio {
   camera = new T.OrthographicCamera(-10, 10, 10, -10, 0.1, 320)
   scene = new T.Scene()
   sun = new T.DirectionalLight(0xfff3d6, 2.46)
+  fill = new T.DirectionalLight(0xeaefff, 0.58)
+  sky = new T.HemisphereLight(0xfffbf6, 0xe6dcf3, 1.98)
+  lights: T.PointLight[] = []
+  hour = 14
+  direction = -53
+  walk?: Walk
+  walkClick?: { x: number; y: number }
+  lighting(hour: number, direction: number) {
+    this.hour = hour
+    this.direction = direction
+    const angle = (direction * Math.PI) / 180
+    const daylight = Math.max(0, Math.sin(((hour - 6) * Math.PI) / 12))
+    this.sun.position
+      .copy(this.sun.target.position)
+      .add(new T.Vector3(20 * Math.sin(angle), Math.max(2, daylight * 35), 20 * Math.cos(angle)))
+    this.sun.intensity = 2.84 * daylight
+    this.sun.color.set(0xff9252).lerp(new T.Color(0xfff3d6), Math.min(1, daylight * 1.3))
+    this.sky.intensity = 0.56 + 1.64 * daylight
+    this.sky.color.set(0x789cea).lerp(new T.Color(0xfffbf6), Math.min(1, daylight * 1.2))
+    this.fill.intensity = 0.12 + 0.53 * daylight
+    this.scene.background =
+      this.walk || daylight < 0.75
+        ? new T.Color(0x131d38).lerp(
+            new T.Color(this.walk ? 0xa7d8ff : 0xf3f4f8),
+            Math.min(1, daylight / 0.75),
+          )
+        : null
+    this.renderer.shadowMap.needsUpdate = true
+    this.request()
+  }
+  addLights(p: Plot, tops: Map<number, number>, offset: number) {
+    for (const i of p.items)
+      if (isLamp(i.model) && i.active) {
+        const [w, d] = footprint(i.model, i.rotation)
+        const light = new T.PointLight(0xffbe66, 9, 5, 1.5)
+        light.position.set((i.x + w / 2) / 10, tops.get(i.id)! - offset - 0.1, (i.z + d / 2) / 10)
+        this.lights.push(light)
+        this.scene.add(light)
+      }
+  }
+  setWalk(active: boolean) {
+    this.hidePreview()
+    this.walk = active ? new Walk(this.plot) : undefined
+    this.lighting(this.hour, this.direction)
+    this.refreshCamera()
+  }
   plane = new T.Plane(up, 0)
   ray = new T.Raycaster()
   center = new T.Vector3()
@@ -93,6 +141,7 @@ export class Studio {
     mode: 'orbit' | 'pan' | 'draw'
     drag: boolean
     from?: Hit
+    original?: Plot
     plane?: T.Plane
     dirty: boolean
   }
@@ -116,10 +165,10 @@ export class Studio {
     this.sun.shadow.mapSize.set(2048, 2048)
     this.sun.shadow.normalBias = 0.014
     this.sun.shadow.bias = -0.00014
-    const fill = new T.DirectionalLight(0xeaefff, 0.58)
+    const fill = this.fill
     fill.position.set(4, 2, -5)
     this.scene.add(
-      new T.HemisphereLight(0xfffbf6, 0xe6dcf3, 1.98),
+      this.sky,
       this.sun,
       this.sun.target,
       fill,
@@ -197,13 +246,17 @@ export class Studio {
     let min = 0
     for (const y of plot.level) min = Math.min(min, y * 0.01)
     const floor = Math.min(-0.13, min - 0.042)
+    for (const light of this.lights) this.scene.remove(light)
+    this.lights = []
     let offset = 0
     for (const f of [...(plot.below ?? [])].reverse()) {
       offset += storeyHeight(f) / 100
+      const furnitureBelow = furniture(f)
+      this.addLights(f, furnitureBelow.tops, offset)
       const layer = [
         ...terrain(f, false, f.upper ? -0.08 : -0.13, this.material),
-        ...terrain(f, true, 0, this.material),
-        ...furniture(f).meshes,
+        ...terrain(cutWalls(f), true, 0, this.material),
+        ...furnitureBelow.meshes,
       ]
       for (const m of layer) {
         m.position.y = -offset
@@ -218,10 +271,11 @@ export class Studio {
     const span = Math.hypot(w, d) * 0.54 + 3
     this.sun.position.set(w / 2 - 16, 30, d / 2 + 12)
     this.sun.target.position.set(w / 2, 0, d / 2)
+    this.lighting(this.hour, this.direction)
     Object.assign(this.sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, far: 105 })
     this.sun.shadow.camera.updateProjectionMatrix()
     this.ground = terrain(plot, false, floor, this.material)
-    this.walls = terrain(plot, true, floor, this.material)
+    this.walls = terrain(cutWalls(plot), true, floor, this.material)
     for (const m of this.items) {
       this.scene.remove(m)
       m.dispose()
@@ -229,6 +283,7 @@ export class Studio {
     const { meshes, tops } = furniture(plot)
     this.items = meshes
     this.tops = tops
+    this.addLights(plot, tops, 0)
     this.scene.add(...this.ground, ...this.walls, ...this.items)
     this.renderer.shadowMap.needsUpdate = true
     this.hidePreview()
@@ -256,12 +311,20 @@ export class Studio {
     if (!this.frame)
       this.frame = requestAnimationFrame(() => {
         this.frame = 0
-        this.renderer.render(this.scene, this.camera)
+        if (this.walk) {
+          this.walk.update(performance.now())
+          this.request()
+        }
+        this.renderer.render(this.scene, this.walk?.camera ?? this.camera)
       })
   }
   refreshCamera() {
     const { clientWidth: w, clientHeight: h } = this.container
     if (!w || !h) return
+    if (this.walk) {
+      this.walk.camera.aspect = w / h
+      this.walk.camera.updateProjectionMatrix()
+    }
     const a = this.angle,
       t = this.tilt
     const W = this.plot.w / 10,
@@ -276,10 +339,11 @@ export class Studio {
         ? (side ? W : D) * Math.sin(0.165) + 6.5
         : (D * 0.86 + W * 0.51) * Math.sin(defaults.tilt)
     const padding = w < 640 ? 36 : Math.max(82, w * 0.105)
+    const drop = above ? 0 : (this.plot.below?.reduce((s, f) => s + storeyHeight(f) / 100, 0) ?? 0)
     const fit = Math.min(
       (w - padding) / spanX,
       (h - (above ? 178 : 140)) / spanY,
-      above ? Infinity : (h - 50) / (spanY + (this.center.y + 0.55) * 1.58),
+      above ? Infinity : (h - 50) / (spanY + (this.center.y + 0.55) * 1.58 + drop * 0.8),
     )
     this.scale = Math.max(2, fit) * this.zoom
     const u = w / (2 * this.scale),
@@ -290,13 +354,14 @@ export class Studio {
       .multiplyScalar(125)
       .add(this.center)
     c.lookAt(this.center)
+    c.position.y -= drop * 0.5
     c.left = -u
     c.right = u
     c.top = v
     c.bottom = -v
     c.updateProjectionMatrix()
     c.updateMatrixWorld()
-    lines.value = this.grid ? 1 : 0
+    lines.value = this.grid && !this.walk ? 1 : 0
     detail.value = clamp((this.scale - 49) / 46, 0, 1)
     if (
       this.renderer.domElement.clientWidth !== w ||
@@ -344,6 +409,7 @@ export class Studio {
   }
   wheel = (e: WheelEvent) => {
     e.preventDefault()
+    if (this.walk) return
     this.zoomBy(Math.exp(-clamp(e.deltaY, -150, 150) * 0.00165), e.clientX, e.clientY)
   }
   pan(dx: number, dy: number) {
@@ -364,7 +430,8 @@ export class Studio {
       return { x: Math.floor(v.x * 10), z: Math.floor(v.z * 10), y: v.y }
     }
     const testObjects =
-      b.pack === 'Objects' || b.action === 'select' || (b.action === 'paint' && this.down?.mode === 'orbit')
+      !(b.pack === 'Walls' && b.panel) &&
+      (b.pack === 'Objects' || b.action === 'select' || (b.action === 'paint' && this.down?.mode === 'orbit'))
     const surfaces = b.pack === 'Walls' || testObjects ? [...this.ground, ...this.walls] : this.ground
     const hits = this.ray.intersectObjects(testObjects ? [...surfaces, ...this.items] : surfaces, false)
     const first = hits.find(
@@ -477,30 +544,32 @@ export class Studio {
     this.callbacks.commit(p)
   }
   stroke(hit: Hit) {
-    const down = this.down!
-    const from = down.from ?? hit
-    const steps = Math.max(Math.abs(from.x - hit.x), Math.abs(from.z - hit.z), 1)
-    if (down.from && from.x === hit.x && from.z === hit.z) return
-    const p = down.dirty ? this.plot : clone(this.plot)
-    let changed = false
-    for (let i = 1; i <= steps; i++) {
-      const x = Math.round(from.x + ((hit.x - from.x) * i) / steps),
-        z = Math.round(from.z + ((hit.z - from.z) * i) / steps)
-      if (paint(p, this.brush, x, z)) changed = true
-    }
-    down.from = hit
-    if (changed) {
-      down.dirty = true
+    const d = this.down!
+    const p = clone(d.original ?? this.plot)
+    if (d.from) {
+      d.dirty = shape(p, this.brush, d.from, hit)
+      this.rebuild(d.dirty ? p : d.original!)
+    } else if (this.brush.panel && this.brush.pack === 'Walls' && this.brush.action === 'paint') {
+      d.dirty = panelPaint(p, hit.x, hit.z, this.brush.material)
+      if (d.dirty) this.rebuild(p)
+      else this.callbacks.notify('Click an existing wall to change its finish')
+    } else if (paint(p, this.brush, hit.x, hit.z)) {
+      d.dirty = true
       this.rebuild(p)
     }
   }
   start = (e: PointerEvent) => {
     const x = e.clientX,
       y = e.clientY
+    if (this.walk) {
+      this.walkClick = { x, y }
+      this.container.setPointerCapture(e.pointerId)
+      return
+    }
     this.pointers.set(e.pointerId, { x, y })
     this.container.setPointerCapture(e.pointerId)
     if (this.pointers.size > 1) {
-      if (this.down?.dirty) this.callbacks.commit(this.plot)
+      if (this.down?.original) this.rebuild(this.down.original)
       this.down = undefined
       this.hidePreview()
       return
@@ -517,11 +586,16 @@ export class Studio {
       const h = this.hit(x, y)
       if (h) {
         this.down.plane = new T.Plane(up, -h.y)
-        this.stroke(h)
+        this.down.original = this.plot
+        this.down.from = h
       }
     }
   }
   motion = (e: PointerEvent) => {
+    if (this.walk) {
+      if (e.buttons) this.walk.look(e.movementX, e.movementY)
+      return
+    }
     const x = e.clientX,
       y = e.clientY
     if (this.pointers.has(e.pointerId)) {
@@ -549,7 +623,7 @@ export class Studio {
     this.hidePreview()
     if (d.mode === 'draw') {
       const h = this.hit(x, y)
-      if (h) this.stroke(h)
+      if (h && d.from) this.stroke(h)
       return
     }
     this.container.style.cursor = 'grabbing'
@@ -566,10 +640,36 @@ export class Studio {
     if (!this.down) this.preview()
   }
   finish = (e: PointerEvent) => {
+    if (this.walk) {
+      if (!this.walkClick || Math.hypot(this.walkClick.x - e.clientX, this.walkClick.y - e.clientY) > 5)
+        return
+      const rect = this.container.getBoundingClientRect()
+      this.ray.setFromCamera(
+        new T.Vector2(
+          ((e.clientX - rect.left) * 2) / rect.width - 1,
+          1 - ((e.clientY - rect.top) * 2) / rect.height,
+        ),
+        this.walk.camera,
+      )
+      const hit = this.ray.intersectObjects([...this.items, ...this.walls, ...this.ground], false)[0]
+      if (hit?.instanceId === undefined) return
+      const p = clone(this.plot)
+      const item = p.items.find((i) => i.id === hit.object.userData.ids[hit.instanceId!])
+      if (item && (isLamp(item.model) || ['door', 'window'].includes(item.model))) {
+        item.active = !item.active
+        this.walk.blocked = new Walk(p).blocked
+        this.callbacks.commit(p)
+      }
+      return
+    }
     this.pointers.delete(e.pointerId)
     const d = this.down
     this.container.style.cursor = ''
     if (!d) return
+    if (d.from) {
+      const end = this.hit(e.clientX, e.clientY)
+      if (end) this.stroke(end)
+    }
     if (!d.drag && d.mode === 'orbit') {
       const hit = this.hit(e.clientX, e.clientY)
       if (hit) {
@@ -589,7 +689,7 @@ export class Studio {
   }
   cancel = (e: PointerEvent) => {
     this.pointers.delete(e.pointerId)
-    if (this.down?.dirty) this.callbacks.commit(this.plot)
+    if (this.down?.original) this.rebuild(this.down.original)
     this.down = undefined
     this.container.style.cursor = ''
   }
@@ -611,7 +711,7 @@ export class Studio {
   download() {
     this.hidePreview()
     this.selection.visible = false
-    this.renderer.render(this.scene, this.camera)
+    this.renderer.render(this.scene, this.walk?.camera ?? this.camera)
     const src = this.renderer.domElement,
       c = document.createElement('canvas')
     c.width = src.width

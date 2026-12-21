@@ -1,8 +1,19 @@
 export const tiles = ['Grass', 'Gravel', 'Dirt', 'Stone path', 'Water', 'Ceramic', 'Marble', 'Granite']
 export const walls = ['Wood', 'Bamboo', 'Brick', 'Stone']
+export const finishes = {
+  Ivory: '#fff9eb',
+  Sand: '#d7b994',
+  Terracotta: '#c87454',
+  Rose: '#e3adb1',
+  Sage: '#89a38c',
+  Sky: '#87b5d2',
+  Navy: '#405273',
+  Slate: '#50535e',
+}
 export type Pack = 'Tiles' | 'Walls' | 'Objects'
 export type Action = 'paint' | 'erase' | 'pan' | 'select' | 'move' | 'rotate' | 'delete'
 export interface Brush {
+  panel?: boolean
   pack: Pack
   action: Action
   material: number
@@ -12,6 +23,7 @@ export interface Brush {
   rotation: number
 }
 export interface Item {
+  active?: boolean
   id: number
   model: string
   x: number
@@ -93,6 +105,14 @@ add('bench', 'Gym', 'Bench press', 18, 14, 1.18)
 add('weights', 'Gym', 'Dumbbell rack', 12, 5, 0.87)
 add('bicycle', 'Transport', 'Bicycle', 18, 6, 1.12)
 add('motorcycle', 'Transport', 'Motorcycle', 21, 8, 1.18)
+add('floorLamp', 'Lighting', 'Floor lamp', 5, 5, 1.7)
+add('tableLamp', 'Lighting', 'Table lamp', 3, 3, 0.52)
+add('lantern', 'Lighting', 'Garden lantern', 4, 4, 0.85)
+export const isLamp = (id: string) => catalog[id].group === 'Lighting' || id === 'night'
+add('laptop', 'Office', 'Laptop', 4, 3, 0.25)
+add('pc', 'Office', 'Desktop PC', 9, 5, 0.49)
+add('printer', 'Office', 'Printer', 5, 4, 0.31)
+add('carport', 'Structure', 'Double carport', 75, 64, 2.85)
 export const groups = [...new Set(Object.values(catalog).map((s) => s.group))]
 export interface Plot {
   below?: Plot[]
@@ -188,10 +208,10 @@ export function place(
   const [w, d] = footprint(model, rotation)
   if (w > p.w || d > p.d) return
   const id = move ?? nextId(p)
-  if (move) detach(p, move)
+  const previous = move ? detach(p, move) : undefined
   const pos = anchor(p, x, z, w, d)
   const on = hit !== move && hit && p.items.some((a) => a.id === hit) ? hit : under(p, x, z)
-  const item = { id, model, rotation, ...pos, on }
+  const item = { id, model, rotation, ...pos, on, active: previous?.active }
   p.items.push(item)
   return item
 }
@@ -303,7 +323,7 @@ export function deserialize(json: string, nested = false): Plot {
         !Number.isInteger(a[j + 1]) ||
         a[j + 1] < 1 ||
         a[j] < (key === 'level' ? -500 : 0) ||
-        a[j] > { ground: 9, wall: 5, level: 1000, rise: 1000 }[key]
+        a[j] > { ground: 9, wall: 5 + Object.keys(finishes).length, level: 1000, rise: 1000 }[key]
       )
         throw Error('Invalid run')
       p[key].fill(a[j], offset, offset + a[j + 1])
@@ -355,4 +375,75 @@ export class History {
       this.current = this.future.pop()!
     }
   }
+}
+
+type Point = { x: number; z: number }
+export function shape(p: Plot, b: Brush, a: Point, end: Point) {
+  let changed = false
+  if (b.pack === 'Tiles') {
+    const single = { ...b, size: 1 }
+    for (let z = Math.min(a.z, end.z); z <= Math.max(a.z, end.z); z++)
+      for (let x = Math.min(a.x, end.x); x <= Math.max(a.x, end.x); x++)
+        if (paint(p, single, x, z)) changed = true
+  } else {
+    const dx = end.x - a.x,
+      dz = end.z - a.z,
+      n = Math.max(1, Math.abs(dx), Math.abs(dz))
+    for (let i = 0; i <= n; i++)
+      if (paint(p, b, Math.round(a.x + (dx * i) / n), Math.round(a.z + (dz * i) / n))) changed = true
+  }
+  return changed
+}
+export function panelPaint(p: Plot, x: number, z: number, material: number) {
+  const k = z * p.w + x
+  if (!p.wall[k]) return false
+  const exists = (x: number, z: number) => x >= 0 && z >= 0 && x < p.w && z < p.d && !!p.wall[z * p.w + x]
+  const count = (dx: number, dz: number) => {
+    let length = 0
+    for (const sign of [-1, 1]) for (let i = 1; exists(x + dx * i * sign, z + dz * i * sign); i++) length++
+    return length
+  }
+  const horizontal = count(1, 0) >= count(0, 1)
+  const dx = horizontal ? 1 : 0,
+    dz = 1 - dx
+  let lo = 0,
+    hi = 0
+  while (exists(x + dz * (lo - 1), z + dx * (lo - 1))) lo--
+  while (exists(x + dz * (hi + 1), z + dx * (hi + 1))) hi++
+  const cells = new Set<number>()
+  for (const sign of [-1, 1])
+    for (let i = 0; ; i++) {
+      const u = x + dx * i * sign,
+        v = z + dz * i * sign
+      if (!exists(u, v)) break
+      for (let j = lo; j <= hi; j++)
+        if (exists(u + dz * j, v + dx * j)) cells.add((v + dx * j) * p.w + u + dz * j)
+      if (i && (exists(u + dz * (hi + 1), v + dx * (hi + 1)) || exists(u + dz * (lo - 1), v + dx * (lo - 1))))
+        break
+    }
+  for (const i of cells) p.wall[i] = material + 1
+  return true
+}
+// Derive openings without deleting the original wall. Moving an insert restores it.
+export function cutWalls(p: Plot) {
+  const inserts = p.items.filter((i) => i.model === 'door' || i.model === 'window')
+  if (!inserts.length) return p
+  const wall = p.wall.slice(),
+    rise = p.rise.slice()
+  for (const i of inserts) {
+    const [w, d] = footprint(i.model, i.rotation)
+    const dx = w < d ? 1 : 0,
+      dz = 1 - dx
+    for (let x = i.x; x < i.x + w; x++)
+      for (let z = i.z; z < i.z + d; z++) {
+        for (const sign of [-1, 1])
+          for (let n = 0; n < 6; n++) {
+            const u = x + sign * n * dx,
+              v = z + sign * n * dz
+            if (u < 0 || u >= p.w || v < 0 || v >= p.d || !p.wall[v * p.w + u]) break
+            wall[v * p.w + u] = rise[v * p.w + u] = 0
+          }
+      }
+  }
+  return { ...p, wall, rise }
 }
